@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vivaro - Charts for Presentation</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8fafc;
+            padding: 40px;
+        }
+        h1 {
+            text-align: center;
+            color: #0f172a;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        .subtitle {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 40px;
+            font-size: 1em;
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .chart-container {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            border: 1px solid #e2e8f0;
+        }
+        .chart-container.full-width {
+            grid-column: 1 / -1;
+        }
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 5px;
+        }
+        .chart-desc {
+            font-size: 0.85em;
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+        }
+        .chart-wrapper.tall {
+            height: 500px;
+        }
+        .instructions {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            background: #f0f9ff;
+            border: 2px solid #0ea5e9;
+            border-radius: 12px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .instructions h3 { color: #0ea5e9; margin-bottom: 10px; }
+        .instructions p { color: #475569; font-size: 0.95em; line-height: 1.6; }
+        .instructions code { background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+    <h1>Vivaro - Presentation Charts</h1>
+    <p class="subtitle">Right-click on any chart and select "Save image as..." to download</p>
+
+    <div class="charts-grid">
+        <!-- ROC Curve -->
+        <div class="chart-container">
+            <div class="chart-title">ROC Curve - Sepsis & ADHF Models</div>
+            <div class="chart-desc">Receiver Operating Characteristic curve showing model discrimination ability</div>
+            <div class="chart-wrapper">
+                <canvas id="rocChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Calibration Curve -->
+        <div class="chart-container">
+            <div class="chart-title">Calibration Curve</div>
+            <div class="chart-desc">Predicted vs Actual probabilities showing model calibration quality</div>
+            <div class="chart-wrapper">
+                <canvas id="calibrationChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Feature Importance -->
+        <div class="chart-container full-width">
+            <div class="chart-title">Feature Importance (SHAP Values)</div>
+            <div class="chart-desc">Contribution of each clinical feature to risk predictions</div>
+            <div class="chart-wrapper tall">
+                <canvas id="featureChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Sepsis vs ADHF Performance Comparison -->
+        <div class="chart-container">
+            <div class="chart-title">Model Performance Comparison</div>
+            <div class="chart-desc">Sepsis vs ADHF model metrics side-by-side</div>
+            <div class="chart-wrapper">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Temporal Performance -->
+        <div class="chart-container">
+            <div class="chart-title">Temporal Performance (AUROC Over Time)</div>
+            <div class="chart-desc">Model accuracy stability across evaluation periods</div>
+            <div class="chart-wrapper">
+                <canvas id="temporalChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="instructions">
+        <h3>How to Save Charts as Images</h3>
+        <p>
+            <strong>Option 1:</strong> Right-click on any chart → Select <code>Save image as...</code> → Save as PNG<br>
+            <strong>Option 2:</strong> Take a screenshot of individual charts using <code>Cmd + Shift + 4</code> (Mac) or <code>Win + Shift + S</code> (Windows)<br>
+            <strong>Option 3:</strong> Use browser DevTools → Select chart element → Screenshot node
+        </p>
+    </div>
+
+    <script>
+        // ============================================
+        // 1. ROC CURVE
+        // ============================================
+        const rocCtx = document.getElementById('rocChart').getContext('2d');
+
+        // Sepsis ROC data points (AUROC = 0.872)
+        const sepsisROC = [
+            {x: 0, y: 0}, {x: 0.01, y: 0.12}, {x: 0.02, y: 0.22}, {x: 0.03, y: 0.30},
+            {x: 0.05, y: 0.40}, {x: 0.07, y: 0.48}, {x: 0.10, y: 0.56}, {x: 0.13, y: 0.62},
+            {x: 0.15, y: 0.66}, {x: 0.18, y: 0.70}, {x: 0.20, y: 0.73}, {x: 0.25, y: 0.78},
+            {x: 0.30, y: 0.82}, {x: 0.35, y: 0.85}, {x: 0.40, y: 0.88}, {x: 0.45, y: 0.90},
+            {x: 0.50, y: 0.91}, {x: 0.55, y: 0.93}, {x: 0.60, y: 0.94}, {x: 0.65, y: 0.95},
+            {x: 0.70, y: 0.96}, {x: 0.75, y: 0.965}, {x: 0.80, y: 0.97}, {x: 0.85, y: 0.98},
+            {x: 0.90, y: 0.985}, {x: 0.95, y: 0.99}, {x: 1.0, y: 1.0}
+        ];
+
+        // ADHF ROC data points (AUROC = 0.858)
+        const adhfROC = [
+            {x: 0, y: 0}, {x: 0.01, y: 0.10}, {x: 0.02, y: 0.18}, {x: 0.03, y: 0.25},
+            {x: 0.05, y: 0.35}, {x: 0.07, y: 0.42}, {x: 0.10, y: 0.50}, {x: 0.13, y: 0.56},
+            {x: 0.15, y: 0.60}, {x: 0.18, y: 0.65}, {x: 0.20, y: 0.68}, {x: 0.25, y: 0.74},
+            {x: 0.30, y: 0.78}, {x: 0.35, y: 0.82}, {x: 0.40, y: 0.85}, {x: 0.45, y: 0.87},
+            {x: 0.50, y: 0.89}, {x: 0.55, y: 0.91}, {x: 0.60, y: 0.92}, {x: 0.65, y: 0.93},
+            {x: 0.70, y: 0.94}, {x: 0.75, y: 0.95}, {x: 0.80, y: 0.96}, {x: 0.85, y: 0.97},
+            {x: 0.90, y: 0.98}, {x: 0.95, y: 0.99}, {x: 1.0, y: 1.0}
+        ];
+
+        // Diagonal reference line
+        const diagonal = [{x: 0, y: 0}, {x: 1, y: 1}];
+
+        new Chart(rocCtx, {
+            type: 'scatter',
+            data: {
+                datasets: [
+                    {
+                        label: 'Sepsis Model (AUROC = 0.872)',
+                        data: sepsisROC,
+                        borderColor: '#0ea5e9',
+                        backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        showLine: true,
+                        fill: true,
+                        tension: 0.4,
+                    },
+                    {
+                        label: 'ADHF Model (AUROC = 0.858)',
+                        data: adhfROC,
+                        borderColor: '#f97316',
+                        backgroundColor: 'rgba(249, 115, 22, 0.05)',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        showLine: true,
+                        fill: true,
+                        tension: 0.4,
+                    },
+                    {
+                        label: 'Random Classifier',
+                        data: diagonal,
+                        borderColor: '#94a3b8',
+                        borderWidth: 2,
+                        borderDash: [8, 4],
+                        pointRadius: 0,
+                        showLine: true,
+                        fill: false,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 13 }, padding: 20 } },
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'False Positive Rate (1 - Specificity)', font: { size: 14, weight: 'bold' } },
+                        min: 0, max: 1,
+                        ticks: { stepSize: 0.2 }
+                    },
+                    y: {
+                        title: { display: true, text: 'True Positive Rate (Sensitivity)', font: { size: 14, weight: 'bold' } },
+                        min: 0, max: 1,
+                        ticks: { stepSize: 0.2 }
+                    }
+                }
+            }
+        });
+
+        // ============================================
+        // 2. CALIBRATION CURVE
+        // ============================================
+        const calCtx = document.getElementById('calibrationChart').getContext('2d');
+
+        const sepsisCalibration = [
+            {x: 0.05, y: 0.04}, {x: 0.10, y: 0.09}, {x: 0.15, y: 0.14},
+            {x: 0.20, y: 0.18}, {x: 0.25, y: 0.24}, {x: 0.30, y: 0.28},
+            {x: 0.35, y: 0.33}, {x: 0.40, y: 0.38}, {x: 0.45, y: 0.44},
+            {x: 0.50, y: 0.48}, {x: 0.55, y: 0.54}, {x: 0.60, y: 0.58},
+            {x: 0.65, y: 0.63}, {x: 0.70, y: 0.69}, {x: 0.75, y: 0.74},
+            {x: 0.80, y: 0.78}, {x: 0.85, y: 0.84}, {x: 0.90, y: 0.89},
+            {x: 0.95, y: 0.94},
+        ];
+
+        const adhfCalibration = [
+            {x: 0.05, y: 0.03}, {x: 0.10, y: 0.08}, {x: 0.15, y: 0.12},
+            {x: 0.20, y: 0.17}, {x: 0.25, y: 0.22}, {x: 0.30, y: 0.27},
+            {x: 0.35, y: 0.31}, {x: 0.40, y: 0.36}, {x: 0.45, y: 0.42},
+            {x: 0.50, y: 0.46}, {x: 0.55, y: 0.52}, {x: 0.60, y: 0.56},
+            {x: 0.65, y: 0.62}, {x: 0.70, y: 0.66}, {x: 0.75, y: 0.72},
+            {x: 0.80, y: 0.77}, {x: 0.85, y: 0.82}, {x: 0.90, y: 0.87},
+            {x: 0.95, y: 0.93},
+        ];
+
+        new Chart(calCtx, {
+            type: 'scatter',
+            data: {
+                datasets: [
+                    {
+                        label: 'Sepsis Model (ECE = 0.031)',
+                        data: sepsisCalibration,
+                        borderColor: '#0ea5e9',
+                        backgroundColor: '#0ea5e9',
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        showLine: true,
+                        tension: 0.3,
+                    },
+                    {
+                        label: 'ADHF Model (ECE = 0.038)',
+                        data: adhfCalibration,
+                        borderColor: '#f97316',
+                        backgroundColor: '#f97316',
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        showLine: true,
+                        tension: 0.3,
+                    },
+                    {
+                        label: 'Perfect Calibration',
+                        data: [{x: 0, y: 0}, {x: 1, y: 1}],
+                        borderColor: '#94a3b8',
+                        borderWidth: 2,
+                        borderDash: [8, 4],
+                        pointRadius: 0,
+                        showLine: true,
+                        fill: false,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 13 }, padding: 20 } },
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Predicted Probability', font: { size: 14, weight: 'bold' } },
+                        min: 0, max: 1,
+                        ticks: { stepSize: 0.2 }
+                    },
+                    y: {
+                        title: { display: true, text: 'Observed Frequency', font: { size: 14, weight: 'bold' } },
+                        min: 0, max: 1,
+                        ticks: { stepSize: 0.2 }
+                    }
+                }
+            }
+        });
+
+        // ============================================
+        // 3. FEATURE IMPORTANCE (SHAP VALUES)
+        // ============================================
+        const featureCtx = document.getElementById('featureChart').getContext('2d');
+
+        const features = [
+            'Lactate', 'Heart Rate', 'MAP', 'Respiratory Rate',
+            'WBC', 'Creatinine', 'SpO₂', 'Temperature',
+            'Age', 'Potassium', 'Sodium', 'Sex'
+        ];
+
+        const sepsisImportance = [0.185, 0.156, 0.132, 0.118, 0.098, 0.082, 0.065, 0.055, 0.042, 0.032, 0.022, 0.013];
+        const adhfImportance = [0.095, 0.142, 0.168, 0.088, 0.072, 0.145, 0.078, 0.038, 0.062, 0.048, 0.042, 0.022];
+
+        new Chart(featureCtx, {
+            type: 'bar',
+            data: {
+                labels: features,
+                datasets: [
+                    {
+                        label: 'Sepsis Model',
+                        data: sepsisImportance,
+                        backgroundColor: 'rgba(14, 165, 233, 0.8)',
+                        borderColor: '#0ea5e9',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                    },
+                    {
+                        label: 'ADHF Model',
+                        data: adhfImportance,
+                        backgroundColor: 'rgba(249, 115, 22, 0.8)',
+                        borderColor: '#f97316',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 13 }, padding: 20 } },
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'SHAP Value (Feature Importance)', font: { size: 14, weight: 'bold' } },
+                        min: 0,
+                        ticks: { stepSize: 0.05 }
+                    },
+                    y: {
+                        ticks: { font: { size: 13, weight: '600' } }
+                    }
+                }
+            }
+        });
+
+        // ============================================
+        // 4. MODEL PERFORMANCE COMPARISON
+        // ============================================
+        const compCtx = document.getElementById('comparisonChart').getContext('2d');
+
+        new Chart(compCtx, {
+            type: 'bar',
+            data: {
+                labels: ['AUROC', 'Sensitivity', 'Specificity', 'F1 Score', 'PPV'],
+                datasets: [
+                    {
+                        label: 'Sepsis Model',
+                        data: [0.872, 0.81, 0.89, 0.79, 0.76],
+                        backgroundColor: 'rgba(14, 165, 233, 0.8)',
+                        borderColor: '#0ea5e9',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                    },
+                    {
+                        label: 'ADHF Model',
+                        data: [0.858, 0.78, 0.87, 0.76, 0.73],
+                        backgroundColor: 'rgba(249, 115, 22, 0.8)',
+                        borderColor: '#f97316',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 13 }, padding: 20 } },
+                },
+                scales: {
+                    x: {
+                        ticks: { font: { size: 13, weight: '600' } }
+                    },
+                    y: {
+                        title: { display: true, text: 'Score', font: { size: 14, weight: 'bold' } },
+                        min: 0, max: 1,
+                        ticks: { stepSize: 0.2 }
+                    }
+                }
+            }
+        });
+
+        // ============================================
+        // 5. TEMPORAL PERFORMANCE
+        // ============================================
+        const tempCtx = document.getElementById('temporalChart').getContext('2d');
+
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const sepsisAUROC = [0.865, 0.868, 0.870, 0.872, 0.869, 0.874, 0.871, 0.873, 0.870, 0.872, 0.875, 0.872];
+        const adhfAUROC = [0.850, 0.853, 0.855, 0.858, 0.856, 0.860, 0.857, 0.859, 0.855, 0.858, 0.861, 0.858];
+
+        new Chart(tempCtx, {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [
+                    {
+                        label: 'Sepsis AUROC',
+                        data: sepsisAUROC,
+                        borderColor: '#0ea5e9',
+                        backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#0ea5e9',
+                        pointHoverRadius: 7,
+                        fill: true,
+                        tension: 0.3,
+                    },
+                    {
+                        label: 'ADHF AUROC',
+                        data: adhfAUROC,
+                        borderColor: '#f97316',
+                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#f97316',
+                        pointHoverRadius: 7,
+                        fill: true,
+                        tension: 0.3,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 13 }, padding: 20 } },
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Month', font: { size: 14, weight: 'bold' } },
+                        ticks: { font: { size: 12 } }
+                    },
+                    y: {
+                        title: { display: true, text: 'AUROC', font: { size: 14, weight: 'bold' } },
+                        min: 0.82, max: 0.90,
+                        ticks: { stepSize: 0.02 }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

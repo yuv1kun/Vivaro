@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vivaro - AI-Powered Clinical Decision Support System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .poster {
+            width: 100%;
+            max-width: 1200px;
+            aspect-ratio: 3/4;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Header Section */
+        .header {
+            background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+            color: white;
+            padding: 40px 50px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 400px;
+            height: 400px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+        }
+
+        .header h1 {
+            font-size: 3.5em;
+            font-weight: 800;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            font-size: 1.3em;
+            font-weight: 300;
+            position: relative;
+            z-index: 1;
+            opacity: 0.95;
+        }
+
+        /* Main Content */
+        .content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 40px 50px;
+            overflow-y: auto;
+        }
+
+        /* Left Column */
+        .left-column {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        /* Problem Section */
+        .section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            border-left: 5px solid #0ea5e9;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .section h2 {
+            color: #0f172a;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-icon {
+            font-size: 1.8em;
+        }
+
+        .section p, .section li {
+            color: #475569;
+            font-size: 0.95em;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .section ul {
+            margin-left: 20px;
+        }
+
+        .section li {
+            margin-bottom: 8px;
+        }
+
+        /* Right Column */
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 2px solid #0ea5e9;
+        }
+
+        .metric-value {
+            font-size: 2.2em;
+            font-weight: 800;
+            color: #0ea5e9;
+            margin-bottom: 8px;
+        }
+
+        .metric-label {
+            font-size: 0.85em;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        /* Features Section */
+        .features-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        .feature-icon {
+            color: #0ea5e9;
+            font-weight: bold;
+            font-size: 1.2em;
+            flex-shrink: 0;
+        }
+
+        .feature-text {
+            color: #475569;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        /* Footer */
+        .footer {
+            background: #0f172a;
+            color: white;
+            padding: 25px 50px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 30px;
+            text-align: center;
+            border-top: 3px solid #0ea5e9;
+        }
+
+        .footer-item h3 {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            color: #0ea5e9;
+        }
+
+        .footer-item p {
+            font-size: 0.9em;
+            color: #cbd5e1;
+            line-height: 1.5;
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .tech-badge {
+            background: #0ea5e9;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .poster {
+                max-width: 100%;
+                box-shadow: none;
+                border-radius: 0;
+                aspect-ratio: auto;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2.5em;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="poster">
+        <!-- Header -->
+        <div class="header">
+            <h1>🧠 VIVARO</h1>
+            <p>AI-Powered Clinical Decision Support System for ICU Patient Monitoring</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content">
+            <!-- Left Column -->
+            <div class="left-column">
+                <!-- Problem -->
+                <div class="section">
+                    <h2><span class="section-icon">⚠️</span> The Challenge</h2>
+                    <p>Early detection of deteriorating ICU patients is critical but challenging with traditional clinical assessment methods. Sepsis and ADHF require timely intervention to improve patient outcomes.</p>
+                </div>
+
+                <!-- Solution -->
+                <div class="section">
+                    <h2><span class="section-icon">💡</span> Our Solution</h2>
+                    <p><strong>ClinicalRiskNet</strong> - A deep neural network trained on 45,676 patients from MIMIC-IV and eICU datasets to predict patient deterioration across multiple time horizons (6h, 12h, 24h, 48h).</p>
+                </div>
+
+                <!-- Model Architecture -->
+                <div class="section">
+                    <h2><span class="section-icon">🏗️</span> Model Architecture</h2>
+                    <p><strong>Input:</strong> 12 clinical features</p>
+                    <ul>
+                        <li>Vital Signs: HR, RR, MAP, SpO₂, Temp</li>
+                        <li>Lab Values: Lactate, WBC, Creatinine, Na⁺, K⁺</li>
+                        <li>Demographics: Age, Sex</li>
+                    </ul>
+                    <p style="margin-top: 10px;"><strong>Architecture:</strong> 12 → 64 → 32 → 16 → 4 neurons</p>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="right-column">
+                <!-- Performance Metrics -->
+                <div class="section">
+                    <h2><span class="section-icon">📊</span> Model Performance</h2>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-value">0.872</div>
+                            <div class="metric-label">Sepsis AUROC</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">0.858</div>
+                            <div class="metric-label">ADHF AUROC</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">81%</div>
+                            <div class="metric-label">Sensitivity</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">89%</div>
+                            <div class="metric-label">Specificity</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Key Features -->
+                <div class="section">
+                    <h2><span class="section-icon">✨</span> Key Features</h2>
+                    <div class="features-list">
+                        <div class="feature-item">
+                            <div class="feature-icon">✓</div>
+                            <div class="feature-text">Real-time risk prediction with confidence scores</div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon">✓</div>
+                            <div class="feature-text">SHAP-based feature importance for interpretability</div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon">✓</div>
+                            <div class="feature-text">What-if simulation for treatment scenarios</div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon">✓</div>
+                            <div class="feature-text">Model fairness analysis across subgroups</div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon">✓</div>
+                            <div class="feature-text">Data export and comprehensive reporting</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pages Built -->
+                <div class="section">
+                    <h2><span class="section-icon">📱</span> Application Pages</h2>
+                    <div class="features-list">
+                        <div class="feature-item">
+                            <div class="feature-icon">1</div>
+                            <div class="feature-text">Dashboard - Real-time patient monitoring</div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon">2</div>
+                            <div class="feature-text">Patient Detail - Comprehensive analysis</div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon">3</div>
+                            <div class="feature-text">Analytics - Model performance metrics</div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon">4</div>
+                            <div class="feature-text">User Guide - Complete documentation</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div class="footer-item">
+                <h3>🛠️ Tech Stack</h3>
+                <div class="tech-stack">
+                    <span class="tech-badge">React</span>
+                    <span class="tech-badge">TypeScript</span>
+                    <span class="tech-badge">TensorFlow.js</span>
+                    <span class="tech-badge">Supabase</span>
+                    <span class="tech-badge">TailwindCSS</span>
+                </div>
+            </div>
+            <div class="footer-item">
+                <h3>📈 Impact</h3>
+                <p>Enables early detection of patient deterioration, improving clinical decision-making and patient outcomes in ICU settings</p>
+            </div>
+            <div class="footer-item">
+                <h3>🎯 Deliverables</h3>
+                <p>Full-stack AI application • ML model • Documentation • Production deployment</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
